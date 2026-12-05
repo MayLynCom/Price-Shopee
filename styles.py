@@ -255,6 +255,7 @@ KPI_CSS = """
     margin: 6px 0 16px 0;
 }
 .kpi-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpi-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kpi-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .kpi-grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .kpi-grid.cols-1 { grid-template-columns: minmax(0, 520px); }
@@ -262,10 +263,10 @@ KPI_CSS = """
     .kpi-grid.cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-    .kpi-grid.cols-4, .kpi-grid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-grid.cols-3, .kpi-grid.cols-4, .kpi-grid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-    .kpi-grid.cols-2, .kpi-grid.cols-4, .kpi-grid.cols-5 {
+    .kpi-grid.cols-2, .kpi-grid.cols-3, .kpi-grid.cols-4, .kpi-grid.cols-5 {
         grid-template-columns: minmax(0, 1fr);
     }
 }

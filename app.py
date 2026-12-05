@@ -693,9 +693,15 @@ def build_diagnostico_df(
         if usa_ads:
             linha["Ads por pedido (R$)"] = round(tacos_val, 2)
             linha["Afiliado por pedido (R$)"] = round(afil_val, 2)
-            # Totais do período: usados só nos cards (não aparecem na tabela)
+            # Totais do período: Ads/Afiliado separados ficam só nos cards;
+            # a tabela mostra o investimento total e o TACOS do produto.
             linha["Ads Total (R$)"] = round(ads_tot, 2)
             linha["Afiliado Total (R$)"] = round(afil_tot, 2)
+            invest = ads_tot + afil_tot
+            gmv_p = float(p.get("gmv") or 0.0)
+            linha["Investimento Total (R$)"] = round(invest, 2)
+            # TACOS = (Ads + Afiliado) ÷ faturamento (GMV) do produto
+            linha["TACOS (%)"] = round(invest / gmv_p * 100, 2) if gmv_p > 0 else 0.0
         else:
             linha["TACOS (R$)"] = round(tacos_val, 2)
         linha["Lucro Atual (R$)"] = round(lucro, 2)
@@ -922,7 +928,8 @@ def generate_excel(
             ["ID Produto", "Nome", "Custo (R$)"]
             + (["GMV (R$)", "Pedidos"] if tem_gmv else [])
             + [COL_PRECO_DIAG, "Comissão (R$)"]
-            + (["Ads por pedido (R$)", "Afiliado por pedido (R$)"] if tem_ads
+            + (["Ads por pedido (R$)", "Afiliado por pedido (R$)",
+                "Investimento Total (R$)", "TACOS (%)"] if tem_ads
                else ["TACOS (R$)"])
             + ["Lucro Atual (R$)"]
             + ["Margem Atual (%)"]
@@ -944,10 +951,15 @@ def generate_excel(
             ("Imposto sobre receita", f"{aliquota * 100:.2f}%"),
         ]
         if tem_ads:
+            ads_x = float(df_diagnostico["Ads Total (R$)"].sum())
+            afil_x = float(df_diagnostico["Afiliado Total (R$)"].sum())
+            gmv_x = float(df_diagnostico["GMV (R$)"].sum()) if tem_gmv else 0.0
+            tacos_x = (ads_x + afil_x) / gmv_x * 100 if gmv_x > 0 else 0.0
             diag_params[0] = (
                 "Ads e Afiliado (arquivo das campanhas)",
-                f"Ads {fmt_brl(float(df_diagnostico['Ads Total (R$)'].sum()))}"
-                f" · Afiliado {fmt_brl(float(df_diagnostico['Afiliado Total (R$)'].sum()))}",
+                f"Ads {fmt_brl(ads_x)} · Afiliado {fmt_brl(afil_x)}"
+                f" · Investimento total {fmt_brl(ads_x + afil_x)}"
+                " · TACOS da conta " + f"{tacos_x:.2f}%".replace(".", ","),
             )
         half = n_cols2 // 2
         for i, (label, value) in enumerate(diag_params, start=2):
@@ -994,6 +1006,9 @@ def generate_excel(
                     formats2.append(None)
                 elif col == "Margem Atual (%)":
                     values2.append(margem_val)
+                    formats2.append(pct_num2)
+                elif col == "TACOS (%)":
+                    values2.append(float(row2.get(col, 0.0) or 0.0))
                     formats2.append(pct_num2)
                 elif col == "Pedidos":
                     values2.append(int(row2.get(col, 0) or 0))
@@ -1064,7 +1079,8 @@ def generate_excel(
             ws2.row_dimensions[pond_row].height = 22
 
         larguras = {"ID Produto": 20, "Nome": 40, "Pedidos": 10, "Margem Atual (%)": 15,
-                    "Ads por pedido (R$)": 17, "Afiliado por pedido (R$)": 20}
+                    "Ads por pedido (R$)": 17, "Afiliado por pedido (R$)": 20,
+                    "Investimento Total (R$)": 20, "TACOS (%)": 11}
         col_widths2 = [larguras.get(c, 15) for c in diag_cols]
         for i2, w2 in enumerate(col_widths2, start=1):
             ws2.column_dimensions[get_column_letter(i2)].width = w2
@@ -1892,13 +1908,14 @@ if uploaded is not None:
                                             cor_destaque="#2ecc71" if lucro_tot >= 0 else "#E74C3C",
                                         ),
                                     ]
+                                    cards_topo = [card_media, card_volume]
                                     if "Ads Total (R$)" in df_diag_view.columns:
                                         ads_tot = float(df_diag_view["Ads Total (R$)"].sum())
                                         afil_tot = float(df_diag_view["Afiliado Total (R$)"].sum())
                                         gasto_tot = ads_tot + afil_tot
                                         perc_gasto = gasto_tot / gmv_tot * 100 if gmv_tot else 0.0
                                         cards_valores.insert(3, kpi_card(
-                                            "Ads + Afiliado", fmt_brl(gasto_tot),
+                                            "Investimento", fmt_brl(gasto_tot),
                                             ajuda=(f"Ads: {fmt_brl(ads_tot)} · Afiliado: "
                                                    f"{fmt_brl(afil_tot)}. Gasto real do "
                                                    "período com anúncios e comissão de "
@@ -1906,12 +1923,27 @@ if uploaded is not None:
                                                    "campanhas para os produtos da tabela. "
                                                    "Já está descontado do lucro e das "
                                                    "margens."),
-                                            rodape=f"{_pct(perc_gasto)} do faturamento",
+                                            rodape="total em Ads + Afiliado",
                                             icone="📣", cor_valor="#ff9f68",
                                             cor_destaque="#E67E22",
                                         ))
+                                        cards_topo.append(kpi_card(
+                                            "TACOS da conta", _pct(perc_gasto),
+                                            ajuda=("Quanto do faturamento foi para Ads + "
+                                                   "Afiliado: investimento total ÷ "
+                                                   "faturamento (GMV). Ex.: TACOS de 10% "
+                                                   "= a cada R$ 100 vendidos, R$ 10 foram "
+                                                   "gastos com anúncios e afiliados. A "
+                                                   "tabela mostra o TACOS de cada produto."),
+                                            rodape=kpi_pill(
+                                                f"{fmt_brl(gasto_tot)} de {fmt_brl(gmv_tot)}",
+                                                "#ffb37a", "rgba(230, 126, 34, 0.16)",
+                                            ),
+                                            icone="🎯", cor_valor="#ff9f68",
+                                            cor_destaque="#E67E22", grande=True,
+                                        ))
                                     st.markdown(
-                                        kpi_grid([card_media, card_volume], 2)
+                                        kpi_grid(cards_topo, len(cards_topo))
                                         + kpi_grid(cards_valores, len(cards_valores)),
                                         unsafe_allow_html=True,
                                     )
@@ -1930,6 +1962,8 @@ if uploaded is not None:
                             "TACOS (R$)":                "R$ {:,.2f}",
                             "Ads por pedido (R$)":       "R$ {:,.2f}",
                             "Afiliado por pedido (R$)":  "R$ {:,.2f}",
+                            "Investimento Total (R$)":   "R$ {:,.2f}",
+                            "TACOS (%)":                 "{:.2f}%",
                             "Lucro Atual (R$)":          "R$ {:,.2f}",
                             "GMV (R$)":                  "R$ {:,.2f}",
                             "Pedidos":                   "{:,.0f}",
