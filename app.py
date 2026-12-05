@@ -1827,10 +1827,10 @@ if uploaded is not None:
                                 )
                                 rodape_media = (
                                     f"{n_prod} produto(s){' filtrados' if filtrado else ''}"
-                                    " · todos com o mesmo peso"
+                                    " · peso igual"
                                 )
                                 card_media = kpi_card(
-                                    "Margem média dos produtos", _pct(media_margem),
+                                    "Margem média", _pct(media_margem),
                                     ajuda=ajuda_media, rodape=rodape_media, icone="📦",
                                     cor_valor=_cor_margem(media_margem),
                                     cor_destaque="#7B2FBE", grande=True,
@@ -1859,16 +1859,16 @@ if uploaded is not None:
                                                         "#e8d5ff", "#2d0a52")
                                     elif dif > 0:
                                         pill = kpi_pill(
-                                            f"▲ {_pct(dif).rstrip('%')} p.p. acima da média dos produtos",
+                                            f"▲ {_pct(dif).rstrip('%')} p.p. acima da média",
                                             "#2ecc71", "rgba(46, 204, 113, 0.14)",
                                         )
                                     else:
                                         pill = kpi_pill(
-                                            f"▼ {_pct(-dif).rstrip('%')} p.p. abaixo da média dos produtos",
+                                            f"▼ {_pct(-dif).rstrip('%')} p.p. abaixo da média",
                                             "#ff7b6b", "rgba(231, 76, 60, 0.16)",
                                         )
                                     card_volume = kpi_card(
-                                        "Margem pelo volume de vendas", _pct(marg_vol),
+                                        "Margem por volume", _pct(marg_vol),
                                         ajuda=ajuda_volume, rodape=pill, icone="📈",
                                         cor_valor=_cor_margem(marg_vol),
                                         cor_destaque="#2ecc71" if marg_vol >= 0 else "#E74C3C",
@@ -1906,15 +1906,18 @@ if uploaded is not None:
                                             rodape=f"{_pct(perc_lucro)} do faturamento",
                                             icone="✅", cor_valor=_cor_margem(lucro_tot),
                                             cor_destaque="#2ecc71" if lucro_tot >= 0 else "#E74C3C",
+                                            grande=True,
                                         ),
                                     ]
+                                    # Lucro estimado sobe para a linha de cima (destaques)
+                                    card_lucro = cards_valores.pop()
                                     cards_topo = [card_media, card_volume]
                                     if "Ads Total (R$)" in df_diag_view.columns:
                                         ads_tot = float(df_diag_view["Ads Total (R$)"].sum())
                                         afil_tot = float(df_diag_view["Afiliado Total (R$)"].sum())
                                         gasto_tot = ads_tot + afil_tot
                                         perc_gasto = gasto_tot / gmv_tot * 100 if gmv_tot else 0.0
-                                        cards_valores.insert(3, kpi_card(
+                                        cards_valores.append(kpi_card(
                                             "Investimento", fmt_brl(gasto_tot),
                                             ajuda=(f"Ads: {fmt_brl(ads_tot)} · Afiliado: "
                                                    f"{fmt_brl(afil_tot)}. Gasto real do "
@@ -1935,13 +1938,13 @@ if uploaded is not None:
                                                    "= a cada R$ 100 vendidos, R$ 10 foram "
                                                    "gastos com anúncios e afiliados. A "
                                                    "tabela mostra o TACOS de cada produto."),
-                                            rodape=kpi_pill(
-                                                f"{fmt_brl(gasto_tot)} de {fmt_brl(gmv_tot)}",
-                                                "#ffb37a", "rgba(230, 126, 34, 0.16)",
-                                            ),
+                                            rodape="Ads + Afiliado ÷ faturamento",
                                             icone="🎯", cor_valor="#ff9f68",
                                             cor_destaque="#E67E22", grande=True,
                                         ))
+                                    # Grade simétrica: destaques em cima, valores embaixo,
+                                    # sempre com o mesmo número de colunas (4+4 ou 3+3).
+                                    cards_topo.append(card_lucro)
                                     st.markdown(
                                         kpi_grid(cards_topo, len(cards_topo))
                                         + kpi_grid(cards_valores, len(cards_valores)),
