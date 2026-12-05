@@ -261,6 +261,7 @@ KPI_CSS = """
 .kpi-grid.cols-1 { grid-template-columns: minmax(0, 520px); }
 @media (max-width: 1200px) {
     .kpi-grid.cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
     .kpi-grid.cols-3, .kpi-grid.cols-4, .kpi-grid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -345,6 +346,7 @@ KPI_CSS = """
     font-variant-numeric: tabular-nums;
 }
 .kpi-card.big .kpi-value { font-size: 2.1rem; }
+.kpi-grid.cols-4 .kpi-card.big .kpi-value { font-size: clamp(1.5rem, 2.1vw, 2rem); }
 /* Linha com 5 cards: textos um pouco menores para não quebrar */
 .kpi-grid.cols-5 .kpi-card { padding: 14px 14px 12px 14px; }
 .kpi-grid.cols-5 .kpi-head { font-size: 0.66rem; letter-spacing: 0.4px; gap: 6px; }
